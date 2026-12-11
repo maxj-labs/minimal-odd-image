@@ -18,9 +18,15 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     rm /tmp/apt.txt
 
-RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && \
-    unzip -q awscliv2.zip && \
-    ./aws/install && \
-    rm -rf awscliv2.zip aws
+# AWS CLI v2 from the official installer, pinned to a version and checksum.
+# To update: change both values. Get the checksum with
+#   curl -sSf https://awscli.amazonaws.com/awscli-exe-linux-x86_64-<version>.zip | sha256sum
+ARG AWSCLI_VERSION=2.43.7
+ARG AWSCLI_SHA256=392c068dbe744158b8d78b799d45ce2cab314718a59c52ca87f1a023351260c7
+RUN curl -sSf "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWSCLI_VERSION}.zip" -o /tmp/awscliv2.zip && \
+    echo "${AWSCLI_SHA256}  /tmp/awscliv2.zip" | sha256sum -c - && \
+    unzip -q /tmp/awscliv2.zip -d /tmp && \
+    /tmp/aws/install && \
+    rm -rf /tmp/awscliv2.zip /tmp/aws
 
 USER ${NB_UID}
