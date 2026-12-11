@@ -1,0 +1,57 @@
+name: Build image and SBOM
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Builds the image to check that the Dockerfile works. Nothing is pushed.
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: minimal-odd-image:ci
+
+      - name: Check the installed tools run
+        run: |
+          docker run --rm --entrypoint /bin/bash minimal-odd-image:ci -c \
+            'set -e; python --version; uv --version; pixi --version; gh --version; aws --version; code-server --version; jupyter lab --version'
+
+      # Scans the built image with Syft and uploads the result as a workflow
+      # artifact named after the file.
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: minimal-odd-image:ci
+          format: spdx-json
+          output-file: minimal-odd-image.spdx.json
+          artifact-name: minimal-odd-image.spdx.json
+          upload-release-assets: false
