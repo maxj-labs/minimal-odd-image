@@ -1,5 +1,6 @@
 # Inherit from a JupyterHub compatible Docker image
-FROM quay.io/jupyter/base-notebook:2026-08-10
+# Tag for readability, digest for reproducibility; update both together
+FROM quay.io/jupyter/base-notebook:2026-12-07@sha256:c7aa1ec2d1bef2f04bbd421a2e0430aeda5ba53763a4a63e9cd225ea94e37a9f
 
 # Add conda packages
 COPY environment.yml /tmp/environment.yml
